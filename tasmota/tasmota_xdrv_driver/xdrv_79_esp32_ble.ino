@@ -1192,10 +1192,14 @@ uint8_t BLEAdvertismentDetailsJsonLost = 0;
 #endif
 
 #if BLE_ESP32_DETAILS_AIRTAG_ONLY
-// True if the raw advertisement carries an Apple Find My frame (manufacturer data
-// FF, company 0x004C, Apple type 0x12) in either state:
+// True if the raw advertisement carries an Apple Find My frame in either state:
 //   nearby   -> OF length 0x02 (owner nearby, no key in payload)
 //   offline  -> OF length 0x19 (separated, key in payload)
+// The frame comes as:
+//   * manufacturer data FF, company 0x004C, Apple type 0x12, or
+//   * DULT service data (0x16, UUID 0xFCB2): [network id 0x01 = Apple][flags]
+//     [OF data]. AirTag 2nd generation next to its owner sends ONLY this one
+//     (no Apple manufacturer data at all), separated - both.
 static bool isAirTagAdvertisement(const uint8_t *payload, size_t len){
   if (!payload) { return false; }
   size_t i = 0;
@@ -1217,6 +1221,15 @@ static bool isAirTagAdvertisement(const uint8_t *payload, size_t len){
         j += 2 + alen;
       }
     }
+    // Service Data, 16 bit UUID (0x16) 0xFCB2 (DULT, little-endian), Apple network (0x01)
+    if (adtype == 0x16 && adlen >= 5 && payload[i + 2] == 0xB2 && payload[i + 3] == 0xFC &&
+        payload[i + 4] == 0x01){
+      // adlen = type(1) + UUID(2) + network id(1) + flags(1) + OF data
+      uint8_t oflen = adlen - 5;
+      if (oflen == 0x02 || oflen == 0x19){
+        return true;                       // Find My over DULT: nearby (0x02) or offline (0x19)
+      }
+    }
     i += 1 + adlen;
   }
   return false;
@@ -1226,7 +1239,8 @@ static bool isAirTagAdvertisement(const uint8_t *payload, size_t len){
 
 void setDetails(ble_advertisment_t *ad){
 #if BLE_ESP32_DETAILS_AIRTAG_ONLY
-  // DetailsBLE topic carries only AirTag (Apple Find My) adverts - nearby and offline.
+  // DetailsBLE topic carries only AirTag (Apple Find My) adverts - nearby and offline,
+  // as an Apple frame or as DULT service data (AirTag 2nd generation).
   if (!ad->advertisedDevice ||
       !isAirTagAdvertisement(ad->advertisedDevice->getPayload().data(),
                              ad->advertisedDevice->getPayload().size())){
