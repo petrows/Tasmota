@@ -178,6 +178,8 @@ private:
     void        movePrepare(int32_t steps);
     void        moveRamp(int32_t steps);
     void        moveConst(int32_t steps, int32_t speed_hz);
+    /** @brief Queue @p count identical step pulses with given half-period (RMT ticks) */
+    void        transmitRepeat(uint16_t halfPeriod, uint32_t count);
     void        driverTask();
     static void driverTaskStart(void *arg);
 
@@ -205,5 +207,9 @@ private:
     rmt_symbol_word_t accelBuf[kAccelSteps]{};
     rmt_symbol_word_t decelBuf[kAccelSteps]{};
     rmt_symbol_word_t cruisePulse{};
+#if !SOC_RMT_SUPPORT_TX_LOOP_COUNT
+    // Chips without hardware loop counter (classic ESP32) send cruise pulses in chunks
+    rmt_symbol_word_t cruiseBuf[kAccelSteps]{};
+#endif
     /** @} */
 };

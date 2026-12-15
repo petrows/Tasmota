@@ -10,6 +10,7 @@
 #include "esp32_vid6608_rmt.h"
 
 #include "esp_log.h"
+#include "soc/soc_caps.h"
 
 static constexpr uint32_t RMT_RES_HZ = 1'000'000;  // 1 тик = 1 мкс
 static const char       *TAG         = "VID6608";
@@ -46,7 +47,9 @@ esp32_vid6608_rmt::esp32_vid6608_rmt(const Config &cfg) : config(cfg) {
     tx_cfg.gpio_num          = this->config.stepPin;
     tx_cfg.clk_src           = RMT_CLK_SRC_DEFAULT;
     tx_cfg.resolution_hz     = RMT_RES_HZ;
-    tx_cfg.mem_block_symbols = 48;   // ESP32-C6: 48 = 1 HW-channel
+    // One HW channel memory block: 64 symbols on ESP32/S2, 48 on C3/C6/H2/S3.
+    // Smaller value is rejected by the driver with ESP_ERR_INVALID_ARG.
+    tx_cfg.mem_block_symbols = SOC_RMT_MEM_WORDS_PER_CHANNEL;
     tx_cfg.trans_queue_depth = 4;
     ESP_ERROR_CHECK(rmt_new_tx_channel(&tx_cfg, &this->chan));
 
@@ -216,6 +219,37 @@ void esp32_vid6608_rmt::movePrepare(int32_t steps) {
     }
 }
 
+void esp32_vid6608_rmt::transmitRepeat(uint16_t halfPeriod, uint32_t count) {
+    if (count == 0) {
+        return;
+    }
+    rmt_transmit_config_t tx = {};
+#if SOC_RMT_SUPPORT_TX_LOOP_COUNT
+    cruisePulse.duration0 = halfPeriod;
+    cruisePulse.level0    = 1;
+    cruisePulse.duration1 = halfPeriod;
+    cruisePulse.level1    = 0;
+    tx.loop_count         = static_cast<int>(count) - 1; // symbol itself + (count-1) repeats
+    ESP_ERROR_CHECK(rmt_transmit(this->chan, this->enc, &cruisePulse, sizeof(cruisePulse), &tx));
+#else
+    // No hardware loop counter (classic ESP32): rmt_transmit() with loop_count fails
+    // with ESP_ERR_NOT_SUPPORTED. Queue the same buffer of identical pulses in chunks
+    // instead: rmt_transmit() blocks while the queue is full, and the buffer is not
+    // modified until the whole move is done.
+    for (auto &sym : cruiseBuf) {
+        sym.duration0 = halfPeriod;
+        sym.level0    = 1;
+        sym.duration1 = halfPeriod;
+        sym.level1    = 0;
+    }
+    while (count > 0) {
+        uint32_t chunk = count < kAccelSteps ? count : static_cast<uint32_t>(kAccelSteps);
+        ESP_ERROR_CHECK(rmt_transmit(this->chan, this->enc, cruiseBuf, chunk * sizeof(rmt_symbol_word_t), &tx));
+        count -= chunk;
+    }
+#endif
+}
+
 void esp32_vid6608_rmt::moveRamp(int32_t steps) {
     if (steps == 0) return;
 
@@ -254,11 +288,7 @@ void esp32_vid6608_rmt::moveRamp(int32_t steps) {
         // the partial ramp reached, not the full top of the curve.
         uint16_t h = rampSteps > 0 ? kAccelHalfPeriod[rampSteps - 1]
                                    : kAccelHalfPeriod[0];
-        cruisePulse.duration0 = h; cruisePulse.level0 = 1;
-        cruisePulse.duration1 = h; cruisePulse.level1 = 0;
-        tx.loop_count = static_cast<int>(cruiseSteps) - 1;
-        ESP_ERROR_CHECK(rmt_transmit(this->chan, this->enc, &cruisePulse,
-                                     sizeof(cruisePulse), &tx));
+        this->transmitRepeat(h, cruiseSteps);
     }
     if (rampSteps > 0) {
         tx.loop_count = 0;
@@ -279,12 +309,7 @@ void esp32_vid6608_rmt::moveConst(int32_t steps, int32_t speed_hz) {
     this->movePrepare(steps);
 
     uint16_t half = RMT_RES_HZ / (speed_hz * 2);
-    cruisePulse.duration0 = half; cruisePulse.level0 = 1;
-    cruisePulse.duration1 = half; cruisePulse.level1 = 0;
-
-    rmt_transmit_config_t tx = {};
-    tx.loop_count = static_cast<int>(n) - 1;   // сам символ + (n-1) повторов = n импульсов
-    ESP_ERROR_CHECK(rmt_transmit(this->chan, this->enc, &cruisePulse, sizeof(cruisePulse), &tx));
+    this->transmitRepeat(half, n);
 
     // Wait for transmission is done
     ESP_ERROR_CHECK(rmt_tx_wait_all_done(this->chan, 10000));
