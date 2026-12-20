@@ -358,6 +358,7 @@ void GalopedPage(void) {
   }
   WSContentSend_P(PSTR(TABLE_INFO_ROW_START "Function" TABLE_INFO_ROW_MID "%s" TABLE_INFO_ROW_END), galoped_func);
   WSContentSend_P(PSTR(TABLE_INFO_ROW_START "FW Version" TABLE_INFO_ROW_MID "%s" TABLE_INFO_ROW_END), GalopedFwVerion());
+  WSContentSend_P(PSTR(TABLE_INFO_ROW_START "FW Board" TABLE_INFO_ROW_MID "v%d" TABLE_INFO_ROW_END), GALOPED_VERSION);
   WSContentSend_P(PSTR(TABLE_INFO_ROW_START "FW Axis" TABLE_INFO_ROW_MID "%d" TABLE_INFO_ROW_END), GALOPED_AXIS);
   const char * backlight_mode = "?";
   if (GALOPED_BACKLIGHT == GALOPED_BACKLIGHT_RGB) {

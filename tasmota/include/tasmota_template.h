@@ -3256,6 +3256,8 @@ enum SupportedModulesESP32C6 {
   WEMOS, // not really correct, a placeholder for now
   GALOPED_MONO,
   GALOPED_BIAX,
+  GALOPED_C_MONO,
+  GALOPED_C_BIAX,
   MAXMODULE };
 
 // Default module settings
@@ -3264,6 +3266,8 @@ const uint8_t kModuleNiceList[] PROGMEM = {
 #ifdef USE_GALOPED
   GALOPED_MONO,
   GALOPED_BIAX,
+  GALOPED_C_MONO,
+  GALOPED_C_BIAX,
 #endif  // USE_GALOPED
 };
 
@@ -3272,6 +3276,7 @@ const char kModuleNames[] PROGMEM =
   "ESP32C6|"
 #ifdef USE_GALOPED
   "Galoped-S C6 Mono|Galoped-S C6 Biax|"
+  "Galoped-C C6 Mono|Galoped-C C6 Biax|"
 #endif  // USE_GALOPED
   ;
 
@@ -3302,6 +3307,42 @@ const char kModuleNames[] PROGMEM =
     AGPIO(GPIO_USER),            /* 21  User */ \
     0,                           /* 22 */ \
     0,                           /* 23 */ \
+    0,                           /* 24  Flash */ \
+    0,                           /* 25  Flash */ \
+    0,                           /* 26  Flash */ \
+    0,                           /* 27  Flash */ \
+    0,                           /* 28  Flash */ \
+    0,                           /* 29  Flash */ \
+    0,                           /* 30  Flash */ \
+    0                            /* Flag */ \
+  }
+
+// Galoped-C (PCB v3) gauge on ESP32-C6-WROOM-1; F2/CW2 - second motor (axis) step and direction pins
+#define GALOPED_C_MODULE_ESP32C6(F2, CW2) { \
+    AGPIO(GPIO_SAIR_RX),         /* 0   SenseAir S8 RX (sensor TX) */ \
+    AGPIO(GPIO_SAIR_TX),         /* 1   SenseAir S8 TX (sensor RX) */ \
+    AGPIO(GPIO_I2C_SCL),         /* 2   I2C SCL */ \
+    AGPIO(GPIO_I2C_SDA),         /* 3   I2C SDA */ \
+    AGPIO(GPIO_USER),            /* 4   User (J6.5) */ \
+    AGPIO(GPIO_USER),            /* 5   User (J6.6) */ \
+    AGPIO(GPIO_WS2812),          /* 6   RGB backlight */ \
+    AGPIO(GPIO_USER),            /* 7   User (J6.7) */ \
+    AGPIO(GPIO_USER),            /* 8   User (J6.8), pulled up, strapping */ \
+    AGPIO(GPIO_KEY1),            /* 9   Button (BOOT) */ \
+    AGPIO(GPIO_USER),            /* 10  User (J6.9) */ \
+    AGPIO(GPIO_USER),            /* 11  User (J6.10) */ \
+    0,                           /* 12  USB-JTAG */ \
+    0,                           /* 13  USB-JTAG */ \
+    0,                           /* 14  Not available on module */ \
+    CW2,                         /* 15  Motor 2 direction */ \
+    0,                           /* 16  U0TXD */ \
+    0,                           /* 17  U0RXD */ \
+    AGPIO(GPIO_LEDLNK),          /* 18  Link LED */ \
+    AGPIO(GPIO_USER),            /* 19  User (USER1 button) */ \
+    AGPIO(GPIO_USER),            /* 20  User (J6.11) */ \
+    AGPIO(GPIO_VID6608_F),       /* 21  Motor 1 step */ \
+    AGPIO(GPIO_VID6608_CW),      /* 22  Motor 1 direction */ \
+    F2,                          /* 23  Motor 2 step */ \
     0,                           /* 24  Flash */ \
     0,                           /* 25  Flash */ \
     0,                           /* 26  Flash */ \
@@ -3352,6 +3393,8 @@ const mytmplt kModules[] PROGMEM = {
 #ifdef USE_GALOPED
   GALOPED_MODULE_ESP32C6(AGPIO(GPIO_USER), AGPIO(GPIO_USER)),                    // GALOPED_MONO - Galoped single-axis gauge, RGB backlight
   GALOPED_MODULE_ESP32C6(AGPIO(GPIO_VID6608_F) + 1, AGPIO(GPIO_VID6608_CW) + 1),  // GALOPED_BIAX - Galoped bi-axial gauge, RGB backlight
+  GALOPED_C_MODULE_ESP32C6(AGPIO(GPIO_USER), AGPIO(GPIO_USER)),                    // GALOPED_C_MONO - Galoped-C (PCB v3) single-axis gauge, RGB backlight
+  GALOPED_C_MODULE_ESP32C6(AGPIO(GPIO_VID6608_F) + 1, AGPIO(GPIO_VID6608_CW) + 1),  // GALOPED_C_BIAX - Galoped-C (PCB v3) bi-axial gauge, RGB backlight
 #endif  // USE_GALOPED
 
 };
@@ -3609,6 +3652,8 @@ enum SupportedModulesESP32S3 {
   WEMOS,
   GALOPED_MONO,
   GALOPED_BIAX,
+  GALOPED_C_MONO,
+  GALOPED_C_BIAX,
   MAXMODULE };
 
 // Default module settings
@@ -3617,6 +3662,8 @@ const uint8_t kModuleNiceList[] PROGMEM = {
 #ifdef USE_GALOPED
   GALOPED_MONO,
   GALOPED_BIAX,
+  GALOPED_C_MONO,
+  GALOPED_C_BIAX,
 #endif  // USE_GALOPED
 };
 
@@ -3625,6 +3672,7 @@ const char kModuleNames[] PROGMEM =
   "ESP32S3|"
 #ifdef USE_GALOPED
   "Galoped-S S3 Mono|Galoped-S S3 Biax|"
+  "Galoped-C S3 Mono|Galoped-C S3 Biax|"
 #endif  // USE_GALOPED
   ;
 
@@ -3669,6 +3717,49 @@ const char kModuleNames[] PROGMEM =
     0,                           /* 46 */ \
     0,                           /* 47 */ \
     AGPIO(GPIO_WS2812) + 1,      /* 48  On-board RGB LED */ \
+    0                            /* Flag */ \
+  }
+
+// Galoped-C (PCB v3) gauge on ESP32-S3-WROOM-1; F2/CW2 - second motor (axis) step and direction pins
+#define GALOPED_C_MODULE_ESP32S3(F2, CW2) { \
+    AGPIO(GPIO_KEY1),            /* 0   Button (BOOT) */ \
+    AGPIO(GPIO_I2C_SCL),         /* 1   I2C SCL */ \
+    AGPIO(GPIO_I2C_SDA),         /* 2   I2C SDA */ \
+    0,                           /* 3   Not connected */ \
+    AGPIO(GPIO_USER),            /* 4   User (J6.5) */ \
+    AGPIO(GPIO_USER),            /* 5   User (J6.6) */ \
+    AGPIO(GPIO_WS2812),          /* 6   RGB backlight */ \
+    AGPIO(GPIO_USER),            /* 7   User (J6.7) */ \
+    AGPIO(GPIO_USER),            /* 8   User (J6.10) */ \
+    0,                           /* 9   Not connected */ \
+    0,                           /* 10  Not connected */ \
+    0,                           /* 11  Not connected */ \
+    0,                           /* 12  Not connected */ \
+    0,                           /* 13  Not connected */ \
+    0,                           /* 14  Not connected */ \
+    AGPIO(GPIO_SAIR_RX),         /* 15  SenseAir S8 RX (sensor TX) */ \
+    AGPIO(GPIO_SAIR_TX),         /* 16  SenseAir S8 TX (sensor RX) */ \
+    AGPIO(GPIO_USER),            /* 17  User (J6.8), pulled up */ \
+    AGPIO(GPIO_USER),            /* 18  User (J6.9) */ \
+    0,                           /* 19  USB */ \
+    0,                           /* 20  USB */ \
+    0,                           /* 21  Not connected */ \
+    0,                           /* 33  Not available on module */ \
+    0,                           /* 34  Not available on module */ \
+    AGPIO(GPIO_LEDLNK),          /* 35  Link LED (not on R8 modules) */ \
+    AGPIO(GPIO_USER),            /* 36  User (USER1 button, not on R8 modules) */ \
+    AGPIO(GPIO_USER),            /* 37  User (J6.11, not on R8 modules) */ \
+    AGPIO(GPIO_VID6608_F),       /* 38  Motor 1 step */ \
+    AGPIO(GPIO_VID6608_CW),      /* 39  Motor 1 direction */ \
+    F2,                          /* 40  Motor 2 step */ \
+    AGPIO(GPIO_USER),            /* 41  User (J6.12) */ \
+    CW2,                         /* 42  Motor 2 direction */ \
+    0,                           /* 43  U0TXD */ \
+    0,                           /* 44  U0RXD */ \
+    0,                           /* 45  Not connected */ \
+    0,                           /* 46  Not connected */ \
+    0,                           /* 47  Not connected */ \
+    0,                           /* 48  Not connected */ \
     0                            /* Flag */ \
   }
 #endif  // USE_GALOPED
@@ -3730,6 +3821,8 @@ const mytmplt kModules[] PROGMEM = {
 #ifdef USE_GALOPED
   GALOPED_MODULE_ESP32S3(AGPIO(GPIO_USER), AGPIO(GPIO_USER)),                    // GALOPED_MONO - Galoped single-axis gauge, RGB backlight
   GALOPED_MODULE_ESP32S3(AGPIO(GPIO_VID6608_F) + 1, AGPIO(GPIO_VID6608_CW) + 1),  // GALOPED_BIAX - Galoped bi-axial gauge, RGB backlight
+  GALOPED_C_MODULE_ESP32S3(AGPIO(GPIO_USER), AGPIO(GPIO_USER)),                    // GALOPED_C_MONO - Galoped-C (PCB v3) single-axis gauge, RGB backlight
+  GALOPED_C_MODULE_ESP32S3(AGPIO(GPIO_VID6608_F) + 1, AGPIO(GPIO_VID6608_CW) + 1),  // GALOPED_C_BIAX - Galoped-C (PCB v3) bi-axial gauge, RGB backlight
 #endif  // USE_GALOPED
 
 };
